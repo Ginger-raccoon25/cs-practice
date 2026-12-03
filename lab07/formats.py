@@ -56,3 +56,31 @@ def parse_settings(lines: list[str]) -> dict:
             current_list_key = None
 
     return result
+def csv_to_records(text: str) -> list[dict]:
+    """CSV с заголовком -> список словарей; значения остаются строками."""
+    rows = [row for row in text.splitlines() if row.strip() != ""]
+    if not rows:
+        return []
+    headers = [h.strip() for h in rows[0].split(",")]
+    records = []
+    for row in rows[1:]:
+        values = [v.strip() for v in row.split(",")]
+        records.append(dict(zip(headers, values)))
+    return records
+
+
+def merge_by_key(rows: list[dict], extra: dict, key: str = "id") -> list[dict]:
+    """Дополняет записи сведениями из справочника по ключу; поля записи приоритетнее."""
+    merged = []
+    for row in rows:
+        record_id = row.get(key)
+        extra_data = extra.get(record_id, {})
+        # поля самой записи важнее: сначала справочник, потом запись
+        new_row = {**extra_data, **row}
+        merged.append(new_row)
+    return merged
+
+
+def records_to_json(records: list[dict]) -> str:
+    """Список словарей -> JSON: ключи по алфавиту, отступ 2, кириллица как есть."""
+    return json.dumps(records, ensure_ascii=False, indent=2, sort_keys=True)
